@@ -26,6 +26,12 @@ describe("VideoSiteChip", () => {
     expect(faviconOf(container)).toHaveAttribute("src", expect.stringContaining("youtube"))
   })
 
+  test("should show the favicon of the custom FreePornVideos site", () => {
+    const { container } = render(<VideoSiteChip videoSite="freepornvideos" />)
+
+    expect(faviconOf(container)).toHaveAttribute("src", expect.stringContaining("freepornvideos"))
+  })
+
   test("should reuse the xhamster favicon for its xhamster2 extractor", () => {
     const { container } = render(<VideoSiteChip videoSite="xhamster2" />)
 

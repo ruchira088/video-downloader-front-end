@@ -2,6 +2,7 @@ import React, {type FC} from "react"
 
 import styles from "./VideoSiteCard.module.css"
 
+import freepornvideos from "~/images/site-logos/free-porn-videos.png"
 import local from "~/images/site-logos/local.png"
 import pornhub from "~/images/site-logos/porn-hub.png"
 import pornone from "~/images/site-logos/porn-one.png"
@@ -34,6 +35,7 @@ const videoSiteLogos: Record<string, string> = {
   sxyprn,
   pornone,
   eporner,
+  freepornvideos,
   xfreehd,
   xhamster,
   xhamster2: xhamster,

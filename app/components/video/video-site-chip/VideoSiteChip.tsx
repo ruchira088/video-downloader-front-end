@@ -3,6 +3,7 @@ import { Chip } from "@mui/material"
 import Computer from "@mui/icons-material/Computer"
 
 import eporner from "~/images/site-favicons/eporner.png"
+import freepornvideos from "~/images/site-favicons/freepornvideos.png"
 import hclips from "~/images/site-favicons/hclips.png"
 import hdzog from "~/images/site-favicons/hdzog.png"
 import hotmovs from "~/images/site-favicons/hotmovs.png"
@@ -25,6 +26,7 @@ import styles from "./VideoSiteChip.module.scss"
 // the library. Keyed by the site name the API reports: the yt-dlp extractor name, or the custom site's name.
 const siteFavicons: Record<string, string> = {
   eporner,
+  freepornvideos,
   hclips,
   hdzog,
   hotmovs,

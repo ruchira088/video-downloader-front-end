@@ -10,6 +10,7 @@ describe("VideoSiteCard", () => {
       "spankbang",
       "pornone",
       "eporner",
+      "freepornvideos",
       "xfreehd",
       "xhamster",
       "xhamster2",
