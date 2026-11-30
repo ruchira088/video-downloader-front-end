@@ -1,9 +1,13 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import Header from "~/components/title-bar/Header"
 import { createMemoryRouter, RouterProvider } from "react-router"
 import React from "react"
 import { withApplicationConfiguration } from "../helpers"
+
+vi.mock("~/components/navigator/useDownloadCounts", () => ({
+  useDownloadCounts: () => ({ scheduled: 0, downloading: 0 }),
+}))
 
 const renderWithProviders = () => {
   const routes = [

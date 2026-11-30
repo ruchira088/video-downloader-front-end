@@ -6,6 +6,11 @@ import { createMemoryRouter, RouterProvider } from "react-router"
 import React from "react"
 import { withAuthenticatedUser } from "../helpers"
 import { Role } from "~/models/User"
+import { useDownloadCounts } from "~/components/navigator/useDownloadCounts"
+
+vi.mock("~/components/navigator/useDownloadCounts", () => ({
+  useDownloadCounts: vi.fn(() => ({ scheduled: 0, downloading: 0 })),
+}))
 
 const renderWithRouter = (initialPath: string = "/", role: Role = Role.Admin) => {
   const routes = [
@@ -218,6 +223,38 @@ describe("Navigator", () => {
 
       expect(screen.getByRole("menuitem", { name: "Information" })).toHaveClass("Mui-selected")
       expect(screen.getByRole("menuitem", { name: "Schedule" })).not.toHaveClass("Mui-selected")
+    })
+  })
+
+  describe("download counts", () => {
+    // Mock implementations outlive each test, so put back the zero counts and the desktop layout.
+    afterEach(() => {
+      vi.mocked(useDownloadCounts).mockReturnValue({ scheduled: 0, downloading: 0 })
+      mockViewport(false)
+    })
+
+    test("should show no counts while nothing is scheduled or downloading", () => {
+      renderWithRouter()
+
+      expect(screen.getByRole("link", { name: "Downloading" })).toBeInTheDocument()
+      expect(screen.queryByTitle(/downloading|scheduled/)).not.toBeInTheDocument()
+    })
+
+    test.each([false, true])("should show the counts as \"downloading | scheduled\" (mobile: %s)", (isMobile) => {
+      mockViewport(isMobile)
+      vi.mocked(useDownloadCounts).mockReturnValue({ scheduled: 5, downloading: 2 })
+      renderWithRouter()
+
+      const link = screen.getByRole("link", { name: "Downloading: 2 downloading, 5 scheduled" })
+      expect(within(link).getByTitle("2 downloading, 5 scheduled")).toHaveTextContent("2|5")
+    })
+
+    test("should keep a zero count in its place but leave it out of the spoken text", () => {
+      vi.mocked(useDownloadCounts).mockReturnValue({ scheduled: 3, downloading: 0 })
+      renderWithRouter()
+
+      const link = screen.getByRole("link", { name: "Downloading: 3 scheduled" })
+      expect(within(link).getByTitle("0 downloading, 3 scheduled")).toHaveTextContent("0|3")
     })
   })
 })

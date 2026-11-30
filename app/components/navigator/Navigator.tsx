@@ -13,6 +13,7 @@ import { useIsAdmin } from "~/providers/AuthenticatedUserProvider"
 import { None, Option, Some } from "~/types/Option"
 import styles from "./Navigator.module.scss"
 import classNames from "classnames"
+import { type DownloadCounts, useDownloadCounts } from "./useDownloadCounts"
 
 type NavigationTab = {
   readonly label: string
@@ -20,6 +21,8 @@ type NavigationTab = {
   readonly icon: ReactElement
   // Shown only to admins: the server rejects these pages' requests for anyone else.
   readonly adminOnly?: boolean
+  // Shows how many videos are scheduled and downloading beside the label.
+  readonly showsDownloadCounts?: boolean
 }
 
 const navigationTabs: NavigationTab[] = [
@@ -27,7 +30,7 @@ const navigationTabs: NavigationTab[] = [
   { label: "History", path: "/history", icon: <History /> },
   { label: "Playlists", path: "/playlists", icon: <PlaylistPlay /> },
   { label: "Schedule", path: "/schedule", icon: <Schedule /> },
-  { label: "Downloading", path: "/downloading", icon: <Download /> },
+  { label: "Downloading", path: "/downloading", icon: <Download />, showsDownloadCounts: true },
   { label: "Information", path: "/information", icon: <Info /> },
   { label: "Admin", path: "/admin", icon: <AdminPanelSettings />, adminOnly: true }
 ]
@@ -51,12 +54,45 @@ const activeTabPath = (matches: UIMatch[]): string => {
   return (matchingTab ?? navigationTabs[0]).path
 }
 
+type DownloadCountBadgesProps = {
+  readonly counts: DownloadCounts
+  readonly className: string
+}
+
+/**
+ * One pill reading "downloading | scheduled". Both numbers always show, so each keeps its place;
+ * the pill is left out when both are zero. Screen readers skip it and read DownloadCountsText.
+ */
+const DownloadCountBadges = ({ counts: { downloading, scheduled }, className }: DownloadCountBadgesProps) =>
+  downloading === 0 && scheduled === 0 ? null : (
+    <span
+      aria-hidden="true"
+      className={classNames(styles.countBadge, className)}
+      title={`${downloading} downloading, ${scheduled} scheduled`}
+    >
+      {downloading}
+      <span className={styles.countSeparator}>|</span>
+      {scheduled}
+    </span>
+  )
+
+/** Placed after the label, so the tab reads as e.g. "Downloading: 2 downloading, 5 scheduled". */
+const DownloadCountsText = ({ counts: { downloading, scheduled } }: { readonly counts: DownloadCounts }) => {
+  const spokenCounts = [
+    ...(downloading > 0 ? [`${downloading} downloading`] : []),
+    ...(scheduled > 0 ? [`${scheduled} scheduled`] : [])
+  ]
+
+  return spokenCounts.length === 0 ? null : <span className={styles.visuallyHidden}>{`: ${spokenCounts.join(", ")}`}</span>
+}
+
 type TabsProps = {
   readonly activePath: string
   readonly tabs: NavigationTab[]
+  readonly downloadCounts: DownloadCounts
 }
 
-const DesktopTabs = ({ activePath, tabs }: TabsProps) => (
+const DesktopTabs = ({ activePath, tabs, downloadCounts }: TabsProps) => (
   <nav className={styles.navigator} aria-label="Primary">
     <div className={styles.navigatorTabs}>
       {tabs.map(navigationTab => (
@@ -68,13 +104,19 @@ const DesktopTabs = ({ activePath, tabs }: TabsProps) => (
         >
           {navigationTab.icon}
           <span>{navigationTab.label}</span>
+          {navigationTab.showsDownloadCounts && (
+            <>
+              <DownloadCountsText counts={downloadCounts} />
+              <DownloadCountBadges counts={downloadCounts} className={styles.inlineCounts} />
+            </>
+          )}
         </Link>
       ))}
     </div>
   </nav>
 )
 
-const BottomBar = ({ activePath, tabs }: TabsProps) => {
+const BottomBar = ({ activePath, tabs, downloadCounts }: TabsProps) => {
   const overflowTabs = tabs.filter(tab => !bottomBarPaths.includes(tab.path))
   const [menuAnchor, setMenuAnchor] = useState<Option<HTMLElement>>(None.of())
   const closeMenu = () => setMenuAnchor(None.of())
@@ -90,8 +132,14 @@ const BottomBar = ({ activePath, tabs }: TabsProps) => {
           className={classNames(styles.bottomBarTab, { [styles.isActive]: activePath === navigationTab.path })}
           key={navigationTab.path}
         >
-          {navigationTab.icon}
+          <span className={styles.bottomBarIcon}>
+            {navigationTab.icon}
+            {navigationTab.showsDownloadCounts && (
+              <DownloadCountBadges counts={downloadCounts} className={styles.iconCounts} />
+            )}
+          </span>
           <span>{navigationTab.label}</span>
+          {navigationTab.showsDownloadCounts && <DownloadCountsText counts={downloadCounts} />}
         </Link>
       ))}
       <ButtonBase
@@ -135,8 +183,11 @@ const Navigator = () => {
   const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY, { noSsr: true })
   const isAdmin = useIsAdmin()
   const tabs = navigationTabs.filter(tab => isAdmin || !tab.adminOnly)
+  const downloadCounts = useDownloadCounts()
 
-  return isMobile ? <BottomBar activePath={activePath} tabs={tabs} /> : <DesktopTabs activePath={activePath} tabs={tabs} />
+  return isMobile
+    ? <BottomBar activePath={activePath} tabs={tabs} downloadCounts={downloadCounts} />
+    : <DesktopTabs activePath={activePath} tabs={tabs} downloadCounts={downloadCounts} />
 }
 
 export default Navigator
