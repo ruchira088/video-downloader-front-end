@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": "^24.0.0"
+    "node": "^26.0.0"
   },
   "bin": {
     "cdk-deploy": "bin/cdk-deploy.js"
@@ -17,14 +17,14 @@
     "destroy": "npm run build && npm run cdk-destroy"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.12",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "aws-cdk": "^2.1149.0",
-    "react-app-cdk-deploy": "github:ruchira088/react-app-cdk-deploy#v1"
+    "aws-cdk": "^2.1150.0",
+    "react-app-cdk-deploy": "github:ruchira088/react-app-cdk-deploy#v2"
   },
   "allowScripts": {
-    "react-app-cdk-deploy@1.1.10": true
+    "react-app-cdk-deploy@2.0.0": true
   }
 }

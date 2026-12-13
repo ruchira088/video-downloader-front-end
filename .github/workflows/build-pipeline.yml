@@ -27,7 +27,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Install dependencies
@@ -94,7 +94,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Configure AWS Credentials
@@ -126,7 +126,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Set up QEMU
@@ -168,7 +168,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: cdk-deploy/package-lock.json
 
@@ -207,7 +207,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Install dependencies
@@ -254,7 +254,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: cdk-deploy/package-lock.json
 
@@ -292,7 +292,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
 
       - name: Install dependencies
@@ -342,7 +342,7 @@ jobs:
       - name: Set up NodeJS
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: cdk-deploy/package-lock.json
 
