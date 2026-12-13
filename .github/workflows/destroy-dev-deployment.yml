@@ -23,17 +23,17 @@ jobs:
       contents: read
       id-token: write
 
+    env:
+      # The stack to destroy is named after the PR's head branch. It must be passed explicitly:
+      # react-app-cdk-deploy v2 otherwise resolves the branch from GITHUB_REF_NAME, which is
+      # "main" here, and the destroy then deletes the staging stack.
+      DEPLOY_BRANCH: ${{ github.event.pull_request.head.ref }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           ref: main # head branch may already be deleted after merge
-
-      # Stack naming reads the local branch name via simple-git
-      - name: Recreate branch name for CDK stack resolution
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: git checkout -B "$HEAD_REF"
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -46,11 +46,23 @@ jobs:
         run: npm ci
         working-directory: cdk-deploy
 
+      # Refuse to destroy anything but this PR's dev stack, whatever the branch resolution does
+      - name: Check the stack to destroy is the PR's dev stack
+        run: |
+          npm run build
+          stacks=$(npx cdk list 2>/dev/null | grep '^VideoDownloaderFrontEndStack')
+          echo "Resolved stacks: $stacks"
+          case "$stacks" in
+            VideoDownloaderFrontEndStack|VideoDownloaderFrontEndStack-staging|*$'\n'*|"")
+              echo "::error::Refusing to destroy '$stacks': not a single dev stack"
+              exit 1
+              ;;
+          esac
+        working-directory: cdk-deploy
+
       - name: Destroy S3 & Cloudfront resources
         run: npm run destroy
         working-directory: cdk-deploy
 
       - name: Delete branch artifacts from S3
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: aws s3 rm "s3://video-downloader-front-end-bundles.ruchij.com/$HEAD_REF/" --recursive
+        run: aws s3 rm "s3://video-downloader-front-end-bundles.ruchij.com/$DEPLOY_BRANCH/" --recursive
