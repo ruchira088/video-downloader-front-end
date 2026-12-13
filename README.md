@@ -35,7 +35,7 @@ A modern, full-featured React web application for downloading and managing video
 
 ## Prerequisites
 
-- Node.js 24 (see `.nvmrc`)
+- Node.js 26 (see `.nvmrc`)
 - npm
 - Docker (optional, for containerized deployment)
 
@@ -242,7 +242,7 @@ npm run deploy
 ```
 
 The CDK app is also written in TypeScript 7. It has no `ts-node` dependency — `cdk.json`
-runs `bin/cdk-deploy.ts` through Node 24's native type stripping, so Node 24 is required here
+runs `bin/cdk-deploy.ts` through Node 26's native type stripping, so Node 26 is required here
 too. See [`cdk-deploy/README.md`](cdk-deploy/README.md) for the available scripts.
 
 ## Architecture

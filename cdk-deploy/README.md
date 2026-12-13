@@ -12,13 +12,13 @@ The `cdk.json` file tells the CDK Toolkit how to execute the app.
 
 | Dependency | Version |
 |------------|---------|
-| Node.js | 24 (`engines.node: ^24.0.0`) |
+| Node.js | 26 (`engines.node: ^26.0.0`) |
 | TypeScript | 7 |
 | AWS CDK | 2 |
 
 The stack entry point is `bin/cdk-deploy.ts`. There is **no `ts-node`** dependency: TypeScript 7
 ships no JS compiler API, so `cdk.json` runs the entry point as `node bin/cdk-deploy.ts` and
-relies on Node 24's native type stripping. The file must therefore stay within erasable syntax —
+relies on Node 26's native type stripping. The file must therefore stay within erasable syntax —
 no enums, namespaces, parameter properties or runtime decorators.
 
 The package is declared `"type": "module"`, so `tsc` emits ESM under `module: NodeNext`.
@@ -47,7 +47,7 @@ still produces the template you expect.
 ## Deployment
 
 Deployments run from `.github/workflows/build-pipeline.yml`, which assumes an AWS role via OIDC
-(`ap-southeast-2`) and runs `npm ci && npm run deploy` in this directory on Node 24.
+(`ap-southeast-2`) and runs `npm ci && npm run deploy` in this directory on Node 26.
 
 The target environment is derived from the **current git branch**, plus the `ENVIRONMENT`
 variable on `main`. The resulting prefix is appended to the stack name and prepended to the

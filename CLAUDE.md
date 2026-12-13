@@ -5,7 +5,7 @@ this file, so both names resolve to the same guidance.
 
 ## Commands
 
-Requires Node 24 (`engines.node: ^24.0.0`) and npm.
+Requires Node 26 (`engines.node: ^26.0.0`) and npm.
 
 | Task | Command |
 |------|---------|

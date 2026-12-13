@@ -1,4 +1,4 @@
-FROM node:lts-slim
+FROM node:26-slim
 
 LABEL org.opencontainers.image.source=https://github.com/ruchira088/video-downloader-front-end
 
