@@ -235,7 +235,9 @@ jobs:
     needs:
       - upload-bundle
 
-    environment: Staging
+    environment:
+      name: Staging
+      url: https://staging.videos.ruchij.com
 
     if: github.ref == 'refs/heads/main'
 
@@ -323,7 +325,9 @@ jobs:
       - deploy-to-staging
       - staging-e2e-tests
 
-    environment: Production
+    environment:
+      name: Production
+      url: https://videos.ruchij.com
 
     if: github.ref == 'refs/heads/main'
 
