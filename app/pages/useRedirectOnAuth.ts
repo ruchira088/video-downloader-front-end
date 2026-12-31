@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { useNavigate } from "react-router"
+import { useLocation, useNavigate } from "react-router"
 import { DateTime } from "luxon"
 import {
   getAuthenticatedUser,
@@ -15,12 +15,14 @@ import { safeRedirectPath } from "~/pages/unauthenticated/AuthFormHelpers"
 /**
  * - `Verifying`: the session check is in flight.
  * - `Verified`: the server confirmed the session.
+ * - `SignedOut`: show the public homepage or redirect a protected URL to sign-in.
  * - `Unreachable`: the check failed for a reason other than a 401 (network error, timeout,
  *   5xx), so whether the session is valid is unknown. The stored token is kept.
  */
 export enum SessionStatus {
   Verifying = "Verifying",
   Verified = "Verified",
+  SignedOut = "SignedOut",
   Unreachable = "Unreachable",
 }
 
@@ -37,7 +39,7 @@ export type SessionCheck = {
  *
  * When `redirectWhenAuthenticated` is true (public/unauthenticated layout), a valid
  * session redirects to the home page. When false (protected layout), a missing or
- * invalid session redirects to the sign-in page.
+ * invalid session shows the public homepage at / and redirects elsewhere to sign-in.
  *
  * A stored token whose `expiresAt` is in the past is treated as unauthenticated
  * immediately: it is removed without a server round-trip.
@@ -51,6 +53,7 @@ export type SessionCheck = {
  */
 export const useRedirectOnAuth = (redirectWhenAuthenticated: boolean): SessionCheck => {
   const navigate = useNavigate()
+  const { pathname, search } = useLocation()
   const [status, setStatus] = useState(
     redirectWhenAuthenticated ? SessionStatus.Verified : SessionStatus.Verifying
   )
@@ -83,14 +86,8 @@ export const useRedirectOnAuth = (redirectWhenAuthenticated: boolean): SessionCh
         }
       })
     } else {
-      const redirectTarget = encodeURIComponent(window.location.pathname + window.location.search)
-      const redirectUrl = `/sign-in?${REDIRECT_QUERY_PARAMETER}=${redirectTarget}`
-
       maybeUnexpiredToken.fold(
-        () => {
-          console.debug("Redirecting to sign-in page.")
-          void navigate(redirectUrl)
-        },
+        () => setStatus(SessionStatus.SignedOut),
         async () => {
           try {
             const authenticatedUser = await getAuthenticatedUser()
@@ -101,8 +98,7 @@ export const useRedirectOnAuth = (redirectWhenAuthenticated: boolean): SessionCh
 
             if (isUnauthenticated) {
               removeAuthenticationToken()
-              console.debug("Removing authentication token and redirecting to sign-in page.")
-              void navigate(redirectUrl)
+              setStatus(SessionStatus.SignedOut)
             } else {
               console.debug("Unable to verify the session with the server.", error)
               setStatus(SessionStatus.Unreachable)
@@ -112,6 +108,13 @@ export const useRedirectOnAuth = (redirectWhenAuthenticated: boolean): SessionCh
       )
     }
   }, [navigate, redirectWhenAuthenticated, attempt])
+
+  // Navigating within the layout can change the destination without remounting the gate.
+  useEffect(() => {
+    if (status === SessionStatus.SignedOut && pathname !== "/") {
+      void navigate(`/sign-in?${REDIRECT_QUERY_PARAMETER}=${encodeURIComponent(pathname + search)}`)
+    }
+  }, [status, pathname, search, navigate])
 
   return { status, user, retry }
 }

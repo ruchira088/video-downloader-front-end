@@ -20,16 +20,16 @@ const createMockUser = () => buildUser()
 const httpError = (status: number) =>
   Object.assign(new Error("Request failed"), { isAxiosError: true, response: { status } })
 
-const renderLayout = () =>
+const renderLayout = (url = "/") =>
   render(
     <RouterProvider
       router={createMemoryRouter([
         {
-          path: "/",
+          path: url.split("?")[0],
           element: <AuthenticatedLayout />,
           children: [{ index: true, element: <div data-testid="child">Child Content</div> }],
         },
-      ])}
+      ], { initialEntries: [url] })}
     />
   )
 
@@ -57,10 +57,33 @@ vi.mock("~/components/title-bar/Header", () => ({
 describe("AuthenticatedLayout", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    Object.defineProperty(window, "location", {
-      value: { pathname: "/videos", search: "" },
-      writable: true,
-    })
+  })
+
+  test.each(["missing", "expired", "rejected"])("shows the public homepage for a %s session", async state => {
+    const { getAuthenticationToken, getAuthenticatedUser } = await import("~/services/authentication/AuthenticationService")
+    const expiry = DateTime.now().plus({ hours: state === "expired" ? -1 : 1 })
+    vi.mocked(getAuthenticationToken).mockReturnValue(state === "missing" ? None.of() : Some.of(createMockToken(expiry)))
+    vi.mocked(getAuthenticatedUser).mockRejectedValue(httpError(401))
+
+    renderLayout()
+
+    expect(await screen.findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in")
+    expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/sign-up")
+    expect(screen.queryByTestId("child")).not.toBeInTheDocument()
+    expect(screen.queryByTestId("header")).not.toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(getAuthenticatedUser).toHaveBeenCalledTimes(state === "rejected" ? 1 : 0)
+  })
+
+  test("preserves a library search through either account link", async () => {
+    const { getAuthenticationToken } = await import("~/services/authentication/AuthenticationService")
+    vi.mocked(getAuthenticationToken).mockReturnValue(None.of())
+
+    renderLayout("/?search-term=cats")
+
+    const suffix = "?redirect=%2F%3Fsearch-term%3Dcats"
+    expect(await screen.findByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in" + suffix)
+    expect(screen.getByRole("link", { name: "Create account" })).toHaveAttribute("href", "/sign-up" + suffix)
   })
 
   test("should give the outlet the signed-in user", async () => {
@@ -148,20 +171,7 @@ describe("AuthenticatedLayout", () => {
     )
     vi.mocked(getAuthenticationToken).mockReturnValue(None.of())
 
-    const router = createMemoryRouter([
-      {
-        path: "/",
-        element: <AuthenticatedLayout />,
-        children: [
-          {
-            index: true,
-            element: <div data-testid="child">Child</div>,
-          },
-        ],
-      },
-    ])
-
-    render(<RouterProvider router={router} />)
+    renderLayout("/videos")
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/sign-in?redirect=%2Fvideos")
@@ -174,25 +184,7 @@ describe("AuthenticatedLayout", () => {
       "~/services/authentication/AuthenticationService"
     )
     vi.mocked(getAuthenticationToken).mockReturnValue(None.of())
-    Object.defineProperty(window, "location", {
-      value: { pathname: "/videos", search: "?search-term=cats&page=2" },
-      writable: true,
-    })
-
-    const router = createMemoryRouter([
-      {
-        path: "/",
-        element: <AuthenticatedLayout />,
-        children: [
-          {
-            index: true,
-            element: <div>Child</div>,
-          },
-        ],
-      },
-    ])
-
-    render(<RouterProvider router={router} />)
+    renderLayout("/videos?search-term=cats&page=2")
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(
@@ -207,20 +199,7 @@ describe("AuthenticatedLayout", () => {
     vi.mocked(getAuthenticationToken).mockReturnValue(Some.of(createMockToken()))
     vi.mocked(getAuthenticatedUser).mockRejectedValue(httpError(401))
 
-    const router = createMemoryRouter([
-      {
-        path: "/",
-        element: <AuthenticatedLayout />,
-        children: [
-          {
-            index: true,
-            element: <div>Child</div>,
-          },
-        ],
-      },
-    ])
-
-    render(<RouterProvider router={router} />)
+    renderLayout("/videos")
 
     await waitFor(() => {
       expect(removeAuthenticationToken).toHaveBeenCalled()
@@ -235,20 +214,7 @@ describe("AuthenticatedLayout", () => {
       Some.of(createMockToken(DateTime.now().minus({ hours: 1 })))
     )
 
-    const router = createMemoryRouter([
-      {
-        path: "/",
-        element: <AuthenticatedLayout />,
-        children: [
-          {
-            index: true,
-            element: <div>Child</div>,
-          },
-        ],
-      },
-    ])
-
-    render(<RouterProvider router={router} />)
+    renderLayout("/videos")
 
     await waitFor(() => {
       expect(removeAuthenticationToken).toHaveBeenCalled()

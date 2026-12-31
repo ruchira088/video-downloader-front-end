@@ -1,5 +1,6 @@
-import { Outlet } from "react-router"
+import { Outlet, useMatch } from "react-router"
 import React from "react"
+import HomePage from "~/pages/unauthenticated/home/HomePage"
 import Header from "~/components/title-bar/Header"
 import { SessionStatus, useRedirectOnAuth } from "~/pages/useRedirectOnAuth"
 import { LoadingScreen } from "~/components/loading/LoadingScreen"
@@ -8,11 +9,15 @@ import { AuthenticatedUserContext } from "~/providers/AuthenticatedUserProvider"
 import styles from "./AuthenticatedLayout.module.scss"
 
 const AuthenticatedLayout = () => {
+  const isHome = useMatch("/")
   const { status, user, retry } = useRedirectOnAuth(false)
 
   // Children must not mount before the session check completes: their on-mount API
   // calls would 401 and race the redirect to the sign-in page.
   switch (status) {
+    case SessionStatus.SignedOut:
+      return isHome ? <HomePage /> : <LoadingScreen />
+
     case SessionStatus.Verifying:
       return <LoadingScreen />
 
