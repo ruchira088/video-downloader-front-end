@@ -19,6 +19,7 @@ export default [
     route("/sign-in", "pages/unauthenticated/login/LoginPage.tsx"),
     route("/sign-up", "pages/unauthenticated/signup/SignupPage.tsx")
   ]),
+  route("/reset-password", "pages/unauthenticated/ResetPasswordPage.tsx"),
   route("*", "pages/not-found/NotFoundPage.tsx")
 ] satisfies RouteConfig
 

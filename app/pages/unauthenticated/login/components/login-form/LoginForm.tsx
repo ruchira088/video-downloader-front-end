@@ -97,6 +97,9 @@ const LoginForm: FC<LoginFormProps> = props => {
       </form>
       <ErrorMessages errors={errors.response} />
       <div className={styles.signupLink}>
+        <Link to="/reset-password">Forgot password?</Link>
+      </div>
+      <div className={styles.signupLink}>
         Don't have an account? <Link to={withRedirectParameter("/sign-up", redirect)}>Sign up</Link>
       </div>
     </div>
