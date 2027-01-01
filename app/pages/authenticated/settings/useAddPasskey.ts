@@ -23,6 +23,10 @@ const hasStatus = (error: unknown, status: number): boolean =>
 const isAlreadyAdded = (error: unknown): boolean =>
   (error instanceof DOMException && error.name === "InvalidStateError") || hasStatus(error, 409)
 
+// Axios errors include the submitted password
+const withoutRequest = (error: unknown): Error =>
+  new Error(`Request failed (status ${httpStatusCode(error).getOrElse(() => 0)})`)
+
 export const useAddPasskey = (onAdded: (passkey: Passkey) => void): AddPasskey => {
   const [isAdding, setIsAdding] = useState(false)
   const [needsPassword, setNeedsPassword] = useState(false)
@@ -53,7 +57,7 @@ export const useAddPasskey = (onAdded: (passkey: Passkey) => void): AddPasskey =
         if (isAlreadyAdded(error)) {
           setErrors(["This device already has a passkey for your account."])
         } else if (!hasStatus(error, 403) && !isPasskeyCancellation(error)) {
-          reportError("Unable to add a passkey", error)
+          reportError("Unable to add a passkey", password.isEmpty() ? error : withoutRequest(error))
           setErrors(["Something went wrong. Please try again."])
         }
       } finally {

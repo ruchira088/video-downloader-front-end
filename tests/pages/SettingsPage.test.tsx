@@ -198,6 +198,21 @@ describe("SettingsPage", () => {
       expect(await screen.findByText("This device already has a passkey for your account.")).toBeInTheDocument()
     })
 
+    test("should not report the password with a failure", async () => {
+      const user = userEvent.setup()
+      const failure = Object.assign(httpError(500), { config: { data: '{"password":"my-password"}' } })
+      mockAdd.mockRejectedValueOnce(httpError(403)).mockRejectedValueOnce(failure)
+      await openPage()
+      await pressAdd(user)
+
+      const dialog = await screen.findByRole("dialog")
+      await user.type(within(dialog).getByLabelText("Password"), "my-password{enter}")
+
+      expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument()
+      expect(console.warn).toHaveBeenCalledWith("Unable to add a passkey", new Error("Request failed (status 500)"))
+      expect(console.warn).not.toHaveBeenCalledWith(expect.anything(), failure)
+    })
+
     test("should say when it failed", async () => {
       const user = userEvent.setup()
       mockAdd.mockRejectedValue(httpError(500))

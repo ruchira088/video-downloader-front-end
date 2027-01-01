@@ -47,7 +47,11 @@ test("removes the fragment and sends the decoded token only with a matching new 
   expect(screen.getByRole("alert")).toHaveTextContent("Passwords do not match")
   expect(put).not.toHaveBeenCalled()
   submit("new password")
-  expect(await screen.findByText(/Password changed/)).toBeVisible()
+  expect(
+    await screen.findByText(
+      "Password changed. Sign in with your new password. Your passkeys still work, and you can review them in Settings."
+    )
+  ).toBeVisible()
   expect(put).toHaveBeenCalledWith("/users/id/some%2Bid/reset-password", { token: "test+token", password: "new password" })
   expect(removeAuthenticationToken).toHaveBeenCalledOnce()
   expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/sign-in")
