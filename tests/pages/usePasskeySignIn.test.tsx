@@ -123,6 +123,49 @@ describe("usePasskeySignIn", () => {
       expect(mockFinish).toHaveBeenCalledExactlyOnceWith("ceremony-2", credential)
     })
 
+    // Timers stop while a device sleeps, but the time does not
+    const sleep = (duration: number) => vi.setSystemTime(Date.now() + duration)
+
+    test("should be replaced soon after the device wakes up", async () => {
+      await openPage()
+
+      sleep(60 * MINUTE)
+      await act(() => vi.advanceTimersByTimeAsync(MINUTE / 2))
+
+      expect(isAborted(requests[0])).toBe(true)
+      expect(requests).toHaveLength(2)
+    })
+
+    test("should be replaced at once when the user comes back to an old page", async () => {
+      await openPage()
+
+      sleep(9 * MINUTE)
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")))
+
+      expect(isAborted(requests[0])).toBe(true)
+      expect(requests).toHaveLength(2)
+    })
+
+    test("should be kept when the user comes back to a recent page", async () => {
+      await openPage()
+
+      sleep(MINUTE)
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")))
+
+      expect(requests).toHaveLength(1)
+    })
+
+    test("should not blame the passkey when its ceremony expired", async () => {
+      const { result } = await openPage()
+      mockFinish.mockRejectedValueOnce(unauthorized())
+
+      sleep(11 * MINUTE)
+      await requests[0].choose(credential)
+
+      expect(result.current.errors).toEqual(["Signing in took too long. Try again."])
+      expect(requests).toHaveLength(2)
+    })
+
     test("should be tried again later when it could not be replaced", async () => {
       const { result } = await openPage()
       mockStart.mockRejectedValueOnce(new Error("Network error"))
@@ -261,10 +304,21 @@ describe("usePasskeySignIn", () => {
       expect(requests).toHaveLength(2)
     })
 
+    test("should say so when the browser refuses to ask the user", async () => {
+      const { result } = await openPage()
+      await act(async () => void result.current.signIn())
+
+      await requests[1].fail("NotAllowedError")
+
+      expect(result.current.errors).toEqual(["Your browser didn't ask for a passkey. Try again."])
+      expect(result.current.isSigningIn).toBe(false)
+    })
+
     test("should go back to autofill without an error when cancelled", async () => {
       const { result } = await openPage()
       await act(async () => void result.current.signIn())
 
+      await act(() => vi.advanceTimersByTimeAsync(5_000))
       await requests[1].fail("NotAllowedError")
 
       expect(result.current.errors).toEqual([])

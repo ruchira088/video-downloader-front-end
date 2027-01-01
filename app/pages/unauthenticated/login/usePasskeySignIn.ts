@@ -6,13 +6,37 @@ import { finishPasskeyLogin, startPasskeyLogin } from "~/services/passkeys/Passk
 import { extractErrorMessages } from "~/utils/ErrorMessages"
 import { isPasskeyCancellation } from "~/utils/PasskeyErrors"
 
-// The server forgets a ceremony after 10 minutes, so a page left open needs a new one before then
+// The server forgets a ceremony after this long, so a page left open needs a new one before then
+const CEREMONY_LIFETIME_MS = 10 * 60 * 1000
 const AUTOFILL_RENEWAL_MS = 8 * 60 * 1000
+const AGE_CHECK_INTERVAL_MS = 15 * 1000
 
 // A browser that refuses to start a request fails it at once, with the same error as a user who cancels it
 const SHORTEST_USER_RESPONSE_MS = 1000
 
 const REJECTED_MESSAGE = "This passkey wasn't accepted. Sign in with your password instead."
+const EXPIRED_MESSAGE = "Signing in took too long. Try again."
+const REFUSED_MESSAGE = "Your browser didn't ask for a passkey. Try again."
+
+const signInErrors = (error: unknown, startedAt: number): string[] =>
+  extractErrorMessages(error, {
+    401: Date.now() - startedAt >= CEREMONY_LIFETIME_MS ? EXPIRED_MESSAGE : REJECTED_MESSAGE
+  })
+
+/** Calls `renew` once the request is too old. It compares times, since timers stop while a device sleeps. */
+const renewWhenOld = (startedAt: number, renew: () => void): (() => void) => {
+  const check = () => {
+    if (Date.now() - startedAt >= AUTOFILL_RENEWAL_MS) renew()
+  }
+
+  const interval = setInterval(check, AGE_CHECK_INTERVAL_MS)
+  document.addEventListener("visibilitychange", check)
+
+  return () => {
+    clearInterval(interval)
+    document.removeEventListener("visibilitychange", check)
+  }
+}
 
 type PasskeySignIn = {
   readonly isAvailable: boolean
@@ -84,8 +108,8 @@ export const usePasskeySignIn = (onAuthenticate: (token: AuthenticationToken) =>
 
   const startAutofill = useCallback(async function restart(): Promise<void> {
     const signal = replaceRequest()
-    const renewal = setTimeout(() => void restart(), AUTOFILL_RENEWAL_MS)
-    const cancelRenewal = () => clearTimeout(renewal)
+    const startedAt = Date.now()
+    const cancelRenewal = renewWhenOld(startedAt, () => void restart())
     signal.addEventListener("abort", cancelRenewal)
 
     // Set once the user has chosen a passkey: until then, everything happens without them knowing
@@ -122,7 +146,7 @@ export const usePasskeySignIn = (onAuthenticate: (token: AuthenticationToken) =>
       }
 
       if (isChosen) {
-        setErrors(extractErrorMessages(error, { 401: REJECTED_MESSAGE }))
+        setErrors(signInErrors(error, startedAt))
         setBusy(false)
         void restart()
       } else if (isPasskeyCancellation(error) && Date.now() - requestedAt >= SHORTEST_USER_RESPONSE_MS) {
@@ -137,6 +161,8 @@ export const usePasskeySignIn = (onAuthenticate: (token: AuthenticationToken) =>
     const signal = replaceRequest()
     setBusy(true)
     setErrors([])
+    const startedAt = Date.now()
+    let requestedAt = Number.POSITIVE_INFINITY
 
     try {
       const ceremony = (await startPasskeyLogin()).toNullable()
@@ -148,6 +174,7 @@ export const usePasskeySignIn = (onAuthenticate: (token: AuthenticationToken) =>
         return
       }
 
+      requestedAt = Date.now()
       const credential = await requestPasskey(ceremony, { signal })
       if (signal.aborted) return
 
@@ -157,7 +184,9 @@ export const usePasskeySignIn = (onAuthenticate: (token: AuthenticationToken) =>
 
       if (!isPasskeyCancellation(error)) {
         reportError("Unable to sign in with a passkey", error)
-        setErrors(extractErrorMessages(error, { 401: REJECTED_MESSAGE }))
+        setErrors(signInErrors(error, startedAt))
+      } else if (Date.now() - requestedAt < SHORTEST_USER_RESPONSE_MS) {
+        setErrors([REFUSED_MESSAGE])
       }
 
       setBusy(false)

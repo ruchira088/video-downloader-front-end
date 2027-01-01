@@ -87,20 +87,24 @@ fallback, port 4173) via Playwright's `webServer`. Run it with the "Video Downlo
   `https://staging.videos.ruchij.com` or `E2E_API_URL` is an API on `localhost` (started with
   `PASSKEY_ORIGINS=http://localhost:4173`). Chromium's virtual authenticator plays the device, and the test removes the
   passkey it added.
-- Credentials are entered by `enterSecret` in `e2e/helpers.ts`, not `fill()`, because the HTML report records fill
-  values and CI uploads it from a public repository. CI also turns off traces, videos and screenshots, which can
-  record the session cookie or the email on the sign-in page. Keep both rules when adding specs.
+- Credentials are entered by `enterSecret` in `e2e/helpers.ts`, not `fill()`, because reports and traces record
+  fill values. CI also turns off traces, videos and screenshots, which can record the session cookie or the email on
+  the sign-in page. Keep both rules when adding specs.
+- CI publishes no Playwright files, as anyone can download the artifacts of a public repository. On a failure,
+  Playwright writes a snapshot of the page (`error-context.md`, also in the HTML report) with the value of every field,
+  even a password that `enterSecret` typed. Never upload `playwright-report/` or `playwright-results/`; the job's log
+  has the errors, and a failure can be reproduced locally.
 - The accessibility spec emulates `reducedMotion: "reduce"`, which `app/index.scss` honours by turning transitions off.
   Without it axe measures contrast mid-way through the body's theme fade and reports the whole header. It waits for each
   page's first API response rather than `networkidle`, which the downloads page's open event stream never reaches.
 - Playwright writes to `playwright-results/` and `playwright-report/`, not the default `test-results/`, which holds
   Vitest's JUnit output. Vitest excludes `e2e/**`. `npm run lint` and `npm run typecheck` both cover `e2e/`.
 - The `End-to-end Tests` CI job runs on branch pushes after `deploy-to-dev`, reading the `E2E_EMAIL` / `E2E_PASSWORD`
-  repository secrets, and uploads `playwright-report/` as an artifact.
+  repository secrets.
 - On main, `Staging End-to-end Tests` runs after `deploy-to-staging` against
   `E2E_BASE_URL=https://staging.videos.ruchij.com` with the staging API and the same repository secrets. It tests the
   deployed artifact without a local build; `deploy-to-production` requires it to pass. Main pipeline runs are serialized
-  so staging cannot be replaced during verification or promotion. Its report artifact is `staging-playwright-report`.
+  so staging cannot be replaced during verification or promotion.
 
 For a one-off check the suite does not cover, drive the app by hand:
 

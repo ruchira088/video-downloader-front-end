@@ -2,8 +2,8 @@ import { expect, type Locator, type Page } from "@playwright/test"
 import type { Credentials } from "./environment.ts"
 
 /**
- * Enters a credential without `fill()`, whose step title (`Fill "<value>"`) the HTML report
- * records verbatim, and CI uploads that report from a public repository. Sets the value the way
+ * Enters a credential without `fill()`, whose step title (`Fill "<value>"`) reports and
+ * traces record verbatim. Sets the value the way
  * React expects: through the native setter, followed by an `input` event.
  */
 const enterSecret = async (input: Locator, value: string): Promise<void> => {

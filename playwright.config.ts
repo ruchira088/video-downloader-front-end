@@ -19,11 +19,13 @@ export default defineConfig({
   retries: isCI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: isCI ? [["list"], ["html", { open: "never" }], ["github"]] : [["list"], ["html", { open: "never" }]],
+  // No HTML report in CI: for a failure it holds a snapshot of the page, with whatever is typed in
+  // the password field, and anyone can download what a public repository's CI uploads.
+  reporter: isCI ? [["list"], ["github"]] : [["list"], ["html", { open: "never" }]],
 
   use: {
     baseURL: externalBaseUrl ?? `http://localhost:${PORT}`,
-    // Traces, videos and screenshots stay local. CI uploads the report from a public repository: a
+    // Traces, videos and screenshots stay local, as CI runs of a public repository are public: a
     // trace records the session cookie and every evaluated argument, including the sign-in
     // credentials, and a failure screenshot can show the email typed on the sign-in page.
     trace: isCI ? "off" : "retain-on-failure",
