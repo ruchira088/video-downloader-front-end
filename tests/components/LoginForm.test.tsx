@@ -12,9 +12,16 @@ vi.mock("~/services/authentication/AuthenticationService", () => ({
   REDIRECT_QUERY_PARAMETER: "redirect",
 }))
 
+vi.mock("~/pages/unauthenticated/login/usePasskeySignIn", () => ({
+  usePasskeySignIn: vi.fn(),
+}))
+
 import { login } from "~/services/authentication/AuthenticationService"
+import { usePasskeySignIn } from "~/pages/unauthenticated/login/usePasskeySignIn"
 
 const mockLogin = vi.mocked(login)
+const mockUsePasskeySignIn = vi.mocked(usePasskeySignIn)
+const passkeys = { isAvailable: false, isSigningIn: false, errors: [], signIn: vi.fn() }
 
 const renderWithRouter = (ui: React.ReactElement) => {
   return render(<MemoryRouter>{ui}</MemoryRouter>)
@@ -26,6 +33,54 @@ describe("LoginForm", () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUsePasskeySignIn.mockReturnValue(passkeys)
+  })
+
+  describe("Passkeys", () => {
+    test("should not be mentioned where they are unavailable", () => {
+      renderWithRouter(<LoginForm onAuthenticate={mockOnAuthenticate} />)
+
+      expect(screen.queryByText(/passkey/i)).not.toBeInTheDocument()
+    })
+
+    test("should be offered by a button that does not submit the form", async () => {
+      const user = userEvent.setup()
+      mockUsePasskeySignIn.mockReturnValue({ ...passkeys, isAvailable: true })
+      renderWithRouter(<LoginForm onAuthenticate={mockOnAuthenticate} />)
+
+      await user.click(screen.getByRole("button", { name: "Sign in with a passkey" }))
+
+      expect(mockUsePasskeySignIn).toHaveBeenCalledWith(mockOnAuthenticate)
+      expect(passkeys.signIn).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText(/cannot be empty/i)).not.toBeInTheDocument()
+    })
+
+    test("should disable both buttons while signing in with a passkey", () => {
+      mockUsePasskeySignIn.mockReturnValue({ ...passkeys, isAvailable: true, isSigningIn: true })
+      renderWithRouter(<LoginForm onAuthenticate={mockOnAuthenticate} />)
+
+      expect(screen.getByRole("button", { name: /passkey/i })).toBeDisabled()
+      expect(screen.getByRole("button", { name: /login/i })).toBeDisabled()
+    })
+
+    test("should disable the button while signing in with a password", async () => {
+      const user = userEvent.setup()
+      mockLogin.mockImplementation(() => new Promise(() => {}))
+      mockUsePasskeySignIn.mockReturnValue({ ...passkeys, isAvailable: true })
+      renderWithRouter(<LoginForm onAuthenticate={mockOnAuthenticate} />)
+
+      await user.type(screen.getByLabelText(/email/i), "test@example.com")
+      await user.type(screen.getByLabelText("Password"), "password123{enter}")
+
+      expect(screen.getByRole("button", { name: /passkey/i })).toBeDisabled()
+    })
+
+    test("should show why signing in with one failed", () => {
+      mockUsePasskeySignIn.mockReturnValue({ ...passkeys, isAvailable: true, errors: ["Not accepted"] })
+      renderWithRouter(<LoginForm onAuthenticate={mockOnAuthenticate} />)
+
+      expect(screen.getByText("Not accepted")).toBeInTheDocument()
+    })
   })
 
   describe("Initial Render", () => {
@@ -87,7 +142,7 @@ describe("LoginForm", () => {
 
       const emailInput = screen.getByLabelText(/email/i)
       expect(emailInput).toHaveAttribute("name", "email")
-      expect(emailInput).toHaveAttribute("autocomplete", "email")
+      expect(emailInput).toHaveAttribute("autocomplete", "username webauthn")
 
       const passwordInput = screen.getByLabelText("Password")
       expect(passwordInput).toHaveAttribute("name", "password")
