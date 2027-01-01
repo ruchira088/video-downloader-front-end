@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { AxiosError, type AxiosResponse } from "axios"
 import { DateTime } from "luxon"
 
-vi.mock("~/services/http/HttpClient", () => ({
+vi.mock("~/services/http/HttpClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~/services/http/HttpClient")>()),
   axiosClient: { post: vi.fn(), get: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
 
@@ -15,6 +17,7 @@ import {
   arePasskeysAvailable,
   deletePasskey,
   finishPasskeyLogin,
+  IncorrectPasswordError,
   getPasskeys,
   renamePasskey,
   startPasskeyLogin,
@@ -166,6 +169,27 @@ describe("addPasskey", () => {
     expect(mockPost).toHaveBeenNthCalledWith(1, "/authentication/passkeys/registration/options", {
       password: "my-password",
     })
+  })
+
+  const badRequest = () =>
+    new AxiosError("Bad request", undefined, undefined, undefined, { status: 400 } as AxiosResponse)
+
+  test("should tell an incorrect password apart", async () => {
+    mockPost.mockRejectedValue(badRequest())
+
+    await expect(addPasskey("Laptop", Some.of("typo"))).rejects.toBeInstanceOf(IncorrectPasswordError)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  test("should not blame the password for anything else", async () => {
+    mockPost.mockRejectedValueOnce(badRequest())
+    await expect(addPasskey("Laptop", None.of())).rejects.toBeInstanceOf(AxiosError)
+
+    create.mockResolvedValue(credential)
+    mockPost
+      .mockResolvedValueOnce({ data: { ceremonyId: "ceremony-id", options: { challenge: "abc" } } })
+      .mockRejectedValueOnce(badRequest())
+    await expect(addPasskey("Laptop", Some.of("my-password"))).rejects.toBeInstanceOf(AxiosError)
   })
 
   test("should fail without saving anything when the browser returns no credential", async () => {

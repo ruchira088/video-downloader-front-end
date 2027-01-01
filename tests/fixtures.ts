@@ -29,6 +29,7 @@ import { ScheduledVideoDownload } from "~/models/ScheduledVideoDownload"
 import { Downloadable, type DownloadableScheduledVideo } from "~/models/DownloadableScheduledVideo"
 import { VideoWatchHistory } from "~/models/VideoWatchHistory"
 import { User } from "~/models/User"
+import { Passkey } from "~/models/Passkey"
 import { AuthenticationToken, StoredAuthenticationToken } from "~/models/AuthenticationToken"
 import { HealthCheck } from "~/models/HealthCheck"
 import { BackendServiceInformation } from "~/models/BackendServiceInformation"
@@ -278,6 +279,11 @@ export const userJson = (overrides: Json = {}): Json =>
   )
 
 export const buildUser = (overrides: Json = {}): User => zodParse(User, userJson(overrides))
+
+export const passkeyJson = (overrides: Json = {}): Json =>
+  merge({ id: "credential-id", name: "Chrome on macOS", createdAt: TIMESTAMP, lastUsedAt: null }, overrides)
+
+export const buildPasskey = (overrides: Json = {}): Passkey => zodParse(Passkey, passkeyJson(overrides))
 
 export const authenticationTokenJson = (overrides: Json = {}): Json =>
   merge(

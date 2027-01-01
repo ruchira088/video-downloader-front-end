@@ -24,6 +24,15 @@ describe("EditableLabel", () => {
       expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument()
     })
 
+    test("should name what is being edited", async () => {
+      const user = userEvent.setup()
+      render(<EditableLabel textValue="Laptop" onUpdateText={vi.fn()} fieldName="name" />)
+
+      await enterEditMode(user)
+
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Laptop")
+    })
+
     test("should not offer editing when read-only", () => {
       const onUpdateText = vi.fn()
       render(<EditableLabel textValue="Test Title" onUpdateText={onUpdateText} readOnly />)

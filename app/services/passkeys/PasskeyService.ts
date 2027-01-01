@@ -2,7 +2,7 @@ import { AuthenticationToken } from "~/models/AuthenticationToken"
 import { ListResponse } from "~/models/ListResponse"
 import { Ceremony, Passkey } from "~/models/Passkey"
 import { storeAuthenticationToken } from "~/services/authentication/AuthenticationService"
-import { axiosClient } from "~/services/http/HttpClient"
+import { axiosClient, httpStatusCode } from "~/services/http/HttpClient"
 import { None, Option, Some } from "~/types/Option"
 import { zodParse } from "~/types/Zod"
 
@@ -48,13 +48,32 @@ export const finishPasskeyLogin = async (
 /** The API knows the relying party ID, so this asks it for login options and leaves them unused. */
 export const arePasskeysAvailable = async (): Promise<boolean> => !(await startPasskeyLogin()).isEmpty()
 
+export class IncorrectPasswordError extends Error {
+  constructor() {
+    super("Incorrect password")
+  }
+}
+
+const startRegistration = async (
+  password: Option<string>
+): Promise<Ceremony<PublicKeyCredentialCreationOptionsJSON>> => {
+  try {
+    const response = await axiosClient.post(
+      "/authentication/passkeys/registration/options",
+      password.fold<{ password?: string }>(() => ({}), (value) => ({ password: value }))
+    )
+
+    return zodParse(Ceremony<PublicKeyCredentialCreationOptionsJSON>(), response.data)
+  } catch (error: unknown) {
+    // A 400 to a later request is about the passkey, so only this one can tell
+    const isPasswordRejected = !password.isEmpty() && httpStatusCode(error).fold(() => false, (status) => status === 400)
+    throw isPasswordRejected ? new IncorrectPasswordError() : error
+  }
+}
+
 /** The API only needs the password (and answers 403 without it) when the user signed in over 10 minutes ago. */
 export const addPasskey = async (name: string, password: Option<string>): Promise<Passkey> => {
-  const optionsResponse = await axiosClient.post(
-    "/authentication/passkeys/registration/options",
-    password.fold<{ password?: string }>(() => ({}), (value) => ({ password: value }))
-  )
-  const { ceremonyId, options } = zodParse(Ceremony<PublicKeyCredentialCreationOptionsJSON>(), optionsResponse.data)
+  const { ceremonyId, options } = await startRegistration(password)
 
   const credential = await navigator.credentials.create({
     publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),

@@ -50,6 +50,7 @@ describe("Navigator", () => {
       expect(screen.getByText("Schedule")).toBeInTheDocument()
       expect(screen.getByText("Downloading")).toBeInTheDocument()
       expect(screen.getByText("Information")).toBeInTheDocument()
+      expect(screen.getByText("Settings")).toBeInTheDocument()
       expect(screen.getByText("Admin")).toBeInTheDocument()
     })
 
@@ -62,20 +63,21 @@ describe("Navigator", () => {
       expect(screen.getByRole("link", { name: "Schedule" })).toHaveAttribute("href", "/schedule")
       expect(screen.getByRole("link", { name: "Downloading" })).toHaveAttribute("href", "/downloading")
       expect(screen.getByRole("link", { name: "Information" })).toHaveAttribute("href", "/information")
+      expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings")
       expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute("href", "/admin")
     })
 
-    test("should render seven navigation tabs for an admin", () => {
+    test("should render eight navigation tabs for an admin", () => {
       renderWithRouter()
 
       const links = screen.getAllByRole("link")
-      expect(links).toHaveLength(7)
+      expect(links).toHaveLength(8)
     })
 
     test("should hide the admin-only tabs from other users", () => {
       renderWithRouter("/", Role.User)
 
-      expect(screen.getAllByRole("link")).toHaveLength(6)
+      expect(screen.getAllByRole("link")).toHaveLength(7)
       expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument()
     })
 
@@ -89,6 +91,7 @@ describe("Navigator", () => {
         "ScheduleIcon",
         "DownloadIcon",
         "InfoIcon",
+        "SettingsIcon",
         "AdminPanelSettingsIcon"
       ]
 
@@ -188,7 +191,11 @@ describe("Navigator", () => {
       await user.click(screen.getByRole("button", { name: "More" }))
 
       const menu = screen.getByRole("menu")
-      expect(within(menu).getAllByRole("menuitem").map(item => item.textContent)).toEqual(["Schedule", "Information"])
+      expect(within(menu).getAllByRole("menuitem").map(item => item.textContent)).toEqual([
+        "Schedule",
+        "Information",
+        "Settings",
+      ])
     })
 
     test("should close the overflow menu after choosing a page", async () => {

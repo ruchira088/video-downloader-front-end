@@ -166,6 +166,8 @@ export const usePasskeySignIn = (onAuthenticate: (token: AuthenticationToken) =>
   }, [replaceRequest, setBusy, finish, startAutofill])
 
   useEffect(() => {
+    // The setState happens after an await, so this is an async load rather than a cascading render.
+    // oxlint-disable-next-line react/set-state-in-effect
     void startAutofill()
 
     return () => currentRequest.current?.abort()
