@@ -40,6 +40,8 @@ Requires Node 26 (`engines.node: ^26.0.0`) and npm.
 
 **Auth & local state** use a typed localStorage layer (`app/services/kv-store/KeyValueStore.ts`). The auth token is persisted under a `KeySpace`; `useRedirectOnAuth` (`app/pages/useRedirectOnAuth.ts`) gates the two layouts. At `/`, signed-out visitors see `HomePage` and signed-in users see the video library. Other protected URLs redirect signed-out visitors to sign-in with a return path. Signed-in users visiting an auth form go to their return path or home.
 
+**Passkeys** (`app/services/passkeys/PasskeyService.ts`) show only where they work: the browser must support them, and the page's host must equal the relying party ID that the API sends, or be a subdomain of it. `usePasskeySignIn` owns the sign-in page's one WebAuthn request, since a browser allows one at a time: an autofill (conditional) request waits in the background, and the button aborts and replaces it. `useAddPasskey` is shared by `/settings` and `PasskeyPrompt`, which appears once after a password login (`takePasswordLogin`). The API asks for the password (403) when the session is over 10 minutes old; Axios errors carry it, so never report one from that request as it is.
+
 **Signed-in user & admin gating.** `useRedirectOnAuth` returns the `User` from its session check, and `AuthenticatedLayout` provides it through `AuthenticatedUserContext` (`app/providers/AuthenticatedUserProvider.tsx`). Use `useIsAdmin()` to hide controls whose endpoints are admin-only on the server (the service summary behind the Sites filter, the Admin tab). Pausing downloads (`WorkerStatusButton`) and video scans live only on the Admin page, not in the header or on the Downloading page; Retry All stays on the Downloading page because `/schedule/retry-failed` is open to every user (it retries only their own downloads). The context defaults to `None`, so anything outside the layout is treated as a non-admin. The admin-only `/admin` page sits under the `AdminLayout` route in `app/routes.ts`, which turns non-admins away before the page mounts.
 
 **Handled errors go through `reportError(operation, error)`** (`app/services/ErrorReporting.ts`), not `console.error`. It logs at warn level and sends a Sentry exception tagged with `operation`. It must not use `console.error`, because Sentry's `captureConsoleIntegration` would report the same failure again. `notifyError` calls it for you. `shouldReport` keeps requests the app cancelled and 401s (already handled by the HTTP client) out of Sentry; they are still logged. Network errors and 5xx are reported. Tests assert on the `console.warn` spy.
@@ -69,7 +71,7 @@ Requires Node 26 (`engines.node: ^26.0.0`) and npm.
 
 **The committed smoke suite comes first.** `e2e/` holds a `@playwright/test` 1.66 suite (`playwright.config.ts`)
 covering sign-in/out with `?redirect=`, the videos list, infinite scroll and video page, the downloads page and its SSE
-stream, a playlist create/add/reorder/delete round trip, and an axe-core WCAG 2.1 A/AA scan of each main page and a
+stream, a playlist create/add/reorder/delete round trip, adding a passkey and signing in with it, and an axe-core WCAG 2.1 A/AA scan of each main page and a
 video page (`accessibility.spec.ts`, via `@axe-core/playwright` 4.14). `npm run e2e` builds the app with
 `VITE_API_URL=https://api.staging.video.dev.ruchij.com` and serves `build/client` through `e2e/static-server.mjs` (SPA
 fallback, port 4173) via Playwright's `webServer`. Run it with the "Video Downloader - Dev" 1Password credentials in
@@ -81,6 +83,10 @@ fallback, port 4173) via Playwright's `webServer`. Run it with the "Video Downlo
   `E2E_API_URL` changes the API, and `E2E_BASE_URL` points the suite at a deployed front-end instead of a local build.
 - The staging account had a single video as of October 2026, so the infinite-scroll test skips itself and the playlist
   reorder step is skipped with an annotation. They run once the account has 50+ and 2+ videos respectively.
+- A passkey belongs to one domain, so `passkeys.spec.ts` runs only when `E2E_BASE_URL` is
+  `https://staging.videos.ruchij.com` or `E2E_API_URL` is an API on `localhost` (started with
+  `PASSKEY_ORIGINS=http://localhost:4173`). Chromium's virtual authenticator plays the device, and the test removes the
+  passkey it added.
 - Credentials are entered by `enterSecret` in `e2e/helpers.ts`, not `fill()`, because the HTML report records fill
   values and CI uploads it from a public repository. CI also turns off traces, videos and screenshots, which can
   record the session cookie or the email on the sign-in page. Keep both rules when adding specs.

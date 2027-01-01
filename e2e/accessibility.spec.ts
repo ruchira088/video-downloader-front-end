@@ -27,6 +27,7 @@ const PAGES = [
   { path: "/playlists", firstRequest: "/playlists" },
   { path: "/history", firstRequest: "/videos/history" },
   { path: "/information", firstRequest: "/service/info" },
+  { path: "/settings", firstRequest: "/authentication/passkeys" },
 ]
 
 const waitForRequest = (page: Page, pathname: string) =>
