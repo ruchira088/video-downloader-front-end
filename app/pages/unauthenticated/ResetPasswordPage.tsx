@@ -69,7 +69,8 @@ const ResetPasswordPage = () => {
         <AuthFormHeader subtitle={resetting ? "Choose a new password" : "Reset your password"} />
         {done ? (
           <Alert severity="success">
-            {resetting ? "Password changed. Sign in with your new password." :
+            {resetting ? "Password changed. Sign in with your new password. Your passkeys still work, and you can review " +
+              "them in Settings." :
               "If an account exists for this email, a reset link will arrive shortly."}
           </Alert>
         ) : (

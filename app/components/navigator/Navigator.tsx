@@ -7,6 +7,7 @@ import PlaylistPlay from "@mui/icons-material/PlaylistPlay"
 import Schedule from "@mui/icons-material/Schedule"
 import Download from "@mui/icons-material/Download"
 import Info from "@mui/icons-material/Info"
+import Settings from "@mui/icons-material/Settings"
 import MoreHoriz from "@mui/icons-material/MoreHoriz"
 import AdminPanelSettings from "@mui/icons-material/AdminPanelSettings"
 import { useIsAdmin } from "~/providers/AuthenticatedUserProvider"
@@ -32,6 +33,7 @@ const navigationTabs: NavigationTab[] = [
   { label: "Schedule", path: "/schedule", icon: <Schedule /> },
   { label: "Downloading", path: "/downloading", icon: <Download />, showsDownloadCounts: true },
   { label: "Information", path: "/information", icon: <Info /> },
+  { label: "Settings", path: "/settings", icon: <Settings /> },
   { label: "Admin", path: "/admin", icon: <AdminPanelSettings />, adminOnly: true }
 ]
 

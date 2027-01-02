@@ -21,6 +21,8 @@ import {
   logout,
   getAuthenticatedUser,
   getAuthenticationToken,
+  storeAuthenticationToken,
+  takePasswordLogin,
   REDIRECT_QUERY_PARAMETER,
 } from "~/services/authentication/AuthenticationService"
 
@@ -112,6 +114,33 @@ describe("AuthenticationService", () => {
       expect(storedValue.renewals).toBe(0)
       expect(typeof storedValue.expiresAt).toBe("string")
       expect(typeof storedValue.issuedAt).toBe("string")
+    })
+  })
+
+  describe("takePasswordLogin", () => {
+    test("should be true once after each password login", async () => {
+      mockAxiosPost.mockResolvedValue({ data: mockTokenData })
+
+      await login("test@example.com", "password123")
+
+      expect(takePasswordLogin()).toBe(true)
+      expect(takePasswordLogin()).toBe(false)
+    })
+
+    test("should be false after a rejected login", async () => {
+      mockAxiosPost.mockRejectedValue(new Error("Request failed with status code 401"))
+
+      await expect(login("test@example.com", "wrong")).rejects.toThrow()
+
+      expect(takePasswordLogin()).toBe(false)
+    })
+
+    test("should be false once another kind of login follows", async () => {
+      mockAxiosPost.mockResolvedValue({ data: mockTokenData })
+
+      storeAuthenticationToken(await login("test@example.com", "password123"))
+
+      expect(takePasswordLogin()).toBe(false)
     })
   })
 

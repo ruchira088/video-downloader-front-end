@@ -2,6 +2,7 @@ import { Outlet, useMatch } from "react-router"
 import React from "react"
 import HomePage from "~/pages/unauthenticated/home/HomePage"
 import Header from "~/components/title-bar/Header"
+import PasskeyPrompt from "~/components/passkey-prompt/PasskeyPrompt"
 import { SessionStatus, useRedirectOnAuth } from "~/pages/useRedirectOnAuth"
 import { LoadingScreen } from "~/components/loading/LoadingScreen"
 import { apiConfiguration } from "~/services/ApiConfiguration"
@@ -34,6 +35,7 @@ const AuthenticatedLayout = () => {
       return (
         <AuthenticatedUserContext.Provider value={user}>
           <Header />
+          <PasskeyPrompt />
           <main className={styles.content}>
             <Outlet />
           </main>

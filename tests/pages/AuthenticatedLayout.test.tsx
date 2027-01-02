@@ -54,6 +54,10 @@ vi.mock("~/components/title-bar/Header", () => ({
   default: () => <div data-testid="header">Header</div>,
 }))
 
+vi.mock("~/components/passkey-prompt/PasskeyPrompt", () => ({
+  default: () => <div data-testid="passkey-prompt">Prompt</div>,
+}))
+
 describe("AuthenticatedLayout", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -107,6 +111,20 @@ describe("AuthenticatedLayout", () => {
     )
 
     expect(await screen.findByTestId("user")).toHaveTextContent("admin@example.com admin")
+  })
+
+  test("should offer a passkey between the header and the page", async () => {
+    const { getAuthenticationToken, getAuthenticatedUser } = await import(
+      "~/services/authentication/AuthenticationService"
+    )
+    vi.mocked(getAuthenticationToken).mockReturnValue(Some.of(createMockToken()))
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(createMockUser())
+
+    renderLayout()
+
+    const prompt = await screen.findByTestId("passkey-prompt")
+    expect(prompt.previousElementSibling).toBe(screen.getByTestId("header"))
+    expect(prompt.nextElementSibling).toBe(screen.getByRole("main"))
   })
 
   test("should render header and outlet when authenticated", async () => {

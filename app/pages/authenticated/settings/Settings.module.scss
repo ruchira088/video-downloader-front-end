@@ -1,0 +1,50 @@
+.settingsPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5em;
+  max-width: 60em;
+  margin: 0 auto;
+}
+
+.section {
+  border-radius: 0.5em;
+  padding: 1em 1.25em;
+  // Opaque rather than tinted: MUI's outlined buttons need the full card colour for 4.5:1 contrast.
+  background-color: var(--card-background-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  h2 {
+    margin: 0 0 0.75em;
+    font-size: 1.1em;
+  }
+}
+
+.passkeys {
+  list-style: none;
+  margin: 1em 0;
+  padding: 0;
+}
+
+.passkey {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.75em 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--text-color) 15%, transparent);
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.secondary {
+  font-size: 0.9em;
+  color: var(--text-secondary-color);
+}

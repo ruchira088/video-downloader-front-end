@@ -9,6 +9,7 @@ import { onFieldChange, useRedirectParameter, withRedirectParameter } from "~/pa
 import { extractErrorMessages } from "~/utils/ErrorMessages"
 import AuthFormHeader from "~/pages/unauthenticated/components/AuthFormHeader"
 import PasswordField from "~/pages/unauthenticated/components/PasswordField"
+import { usePasskeySignIn } from "~/pages/unauthenticated/login/usePasskeySignIn"
 
 interface Errors {
   email: string | null
@@ -28,13 +29,15 @@ const LoginForm: FC<LoginFormProps> = props => {
   const [password, setPassword] = useState<string>("")
   const [errors, setErrors] = useState<Errors>(EMPTY_ERRORS)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const passkeys = usePasskeySignIn(props.onAuthenticate)
+  const isSigningIn = isSubmitting || passkeys.isSigningIn
 
   const onChange = onFieldChange(() => setErrors(EMPTY_ERRORS))
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (isSubmitting) return
+    if (isSigningIn) return
 
     const isEmailValid = validateNonEmpty("email", email)
     const isPasswordValid = validateNonEmpty("password", password)
@@ -56,6 +59,11 @@ const LoginForm: FC<LoginFormProps> = props => {
     }
   }
 
+  const onPasskeySignIn = () => {
+    setErrors(EMPTY_ERRORS)
+    void passkeys.signIn()
+  }
+
   const validateNonEmpty = (field: "email" | "password", value: string) => {
     if (value.trim().length === 0) {
       setErrors(errors => ({ ...errors, [field]: "Cannot be empty" }))
@@ -75,7 +83,7 @@ const LoginForm: FC<LoginFormProps> = props => {
           helperText={errors.email}
           type="email"
           name="email"
-          autoComplete="email"
+          autoComplete="username webauthn"
           className={styles.textField}
           fullWidth
         />
@@ -90,12 +98,17 @@ const LoginForm: FC<LoginFormProps> = props => {
           className={styles.textField}
         />
         <div className={styles.loginButton}>
-          <Button type="submit" variant="contained" color="primary" disabled={isSubmitting}>
+          <Button type="submit" variant="contained" color="primary" disabled={isSigningIn}>
             {isSubmitting ? "Logging In..." : "Login"}
           </Button>
         </div>
+        {passkeys.isAvailable && (
+          <Button variant="outlined" fullWidth disabled={isSigningIn} onClick={onPasskeySignIn}>
+            Sign in with a passkey
+          </Button>
+        )}
       </form>
-      <ErrorMessages errors={errors.response} />
+      <ErrorMessages errors={[...errors.response, ...passkeys.errors]} />
       <div className={styles.signupLink}>
         <Link to="/reset-password">Forgot password?</Link>
       </div>

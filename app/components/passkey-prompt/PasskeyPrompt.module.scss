@@ -1,0 +1,21 @@
+.prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+  margin-bottom: 1em;
+  padding: 0.75em 1.25em;
+  border-radius: 0.5em;
+  background-color: var(--card-background-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.message {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5em;
+}

@@ -36,14 +36,32 @@ export const REDIRECT_QUERY_PARAMETER = "redirect"
 export const getAuthenticationToken = (): Option<StoredAuthenticationToken> =>
   authenticationKeyValueStore.get(AuthenticationKey)
 
-export const login = async (email: string, password: string): Promise<AuthenticationToken> => {
-  const response = await axiosClient.post("/authentication/login", { email, password })
-  const authenticationToken = zodParse(AuthenticationToken, response.data)
+// In memory, so that reloading the page does not count as signing in again
+let passwordLogin = false
 
+/** Whether the user has just signed in with their password. True once after each login, for the first caller. */
+export const takePasswordLogin = (): boolean => {
+  const taken = passwordLogin
+  passwordLogin = false
+
+  return taken
+}
+
+/** Marks the user as signed in. */
+export const storeAuthenticationToken = (authenticationToken: AuthenticationToken): void => {
   // Never persist the secret: authentication uses cookies, so the stored token is only
   // a "logged in" marker and the secret would be gratuitous XSS-stealable material.
   const { secret: _secret, ...storedAuthenticationToken } = authenticationToken
   authenticationKeyValueStore.put(AuthenticationKey, storedAuthenticationToken)
+  passwordLogin = false
+}
+
+export const login = async (email: string, password: string): Promise<AuthenticationToken> => {
+  const response = await axiosClient.post("/authentication/login", { email, password })
+  const authenticationToken = zodParse(AuthenticationToken, response.data)
+
+  storeAuthenticationToken(authenticationToken)
+  passwordLogin = true
 
   // In the background: signing in never waits for the fallback, nor fails because of it
   void enrolInFallback(email, password)
